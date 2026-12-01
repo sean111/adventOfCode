@@ -1,23 +1,32 @@
-//! By convention, root.zig is the root source file when making a library.
 const std = @import("std");
 
-pub fn bufferedPrint() !void {
-    // Stdout is for the actual output of your application, for example if you
-    // are implementing gzip, then only the compressed bytes should be sent to
-    // stdout, not any debugging messages.
-    var stdout_buffer: [1024]u8 = undefined;
-    var stdout_writer = std.fs.File.stdout().writer(&stdout_buffer);
-    const stdout = &stdout_writer.interface;
+pub fn findLargest(input: []const u8) i32 {
+    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    defer _ = gpa.deinit();
+    const allocator = gpa.allocator();
 
-    try stdout.print("Run `zig build test` to run the tests.\n", .{});
-
-    try stdout.flush(); // Don't forget to flush!
+    var largest: u32 = 0;
+    for (input, 0..) |firstNumber, firstIndex| {
+        for (input, 0..) |secondNumber, secondIndex| {
+            if (firstIndex == secondIndex) {
+                continue;
+            }
+            const tmpString = try std.fmt.allocPrint(allocator, "{s}{s}", .{firstNumber, secondNumber});
+            defer allocator.free(tmpString);
+            const value = try stringToInt(tmpString);
+            if (value > largest) {
+                largest = value;
+            }
+        }
+    }
+    return largest;
 }
 
-pub fn add(a: i32, b: i32) i32 {
-    return a + b;
+pub fn stringToInt(input: []const u8) !u64 {
+    return std.fmt.parseInt(u64, input, 10);
 }
 
-test "basic add functionality" {
-    try std.testing.expect(add(3, 7) == 10);
+test "test findLargest" {
+    const result = findLargest("987654321111111");
+    try std.testing.expectEqual(98, result);
 }
