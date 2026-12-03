@@ -13,16 +13,21 @@ Entry :: struct {
     count: int
 }
 
+Result :: struct {
+    part1: int,
+    part2: int
+}
+
 main :: proc() {
     result := day1("data/data.txt")
     fmt.printf("Total: %d\n", result)
 }
 
-day1 :: proc(filename: string) -> int {
+day1 :: proc(filename: string) -> Result {
     file, err := os.open(filename)
     if err != nil {
         fmt.eprintf("Error opening file %s", filename)
-        return 0
+        return {}
     }
     defer os.close(file)
 
@@ -49,7 +54,6 @@ day1 :: proc(filename: string) -> int {
         }
 
         line.number, _ = strconv.parse_int(strings.trim_space(lineTmp))
-        fmt.printf("Line: %d\n", line.number)
 
         if val, ok := numbers[line.number]; ok {
             line.count = val + 1
@@ -59,64 +63,50 @@ day1 :: proc(filename: string) -> int {
 
         numbers[line.number] = line.count
 
-        fmt.printf("\ttmpVal: %d\n", line.count)
-
-        // Check if tmpVal is higher then values in topNumbers
-        topNumbers = checkTopNumber(line, topNumbers)
-
         if err == .EOF {
             break
         }
 
     }
 
-    fmt.println("Debug....")
-    fmt.printf("Numbers:\n%v\n", numbers)
-    fmt.printf("Top Numbers:\n%v\n", topNumbers)
+    sortedData := sortEntries(numbers)
+    res := Result{}
 
     total := 1
-    for number, count in topNumbers {
-        total *= number
+    for entry in sortedData[:3] {
+        total *= entry.number
+    }
+    res.part1 = total
+
+    total = 1
+    for entry in sortedData[len(numbers)-3:] {
+        total *= entry.number
     }
 
-    return total
+    res.part2 = total
+
+    return res
 }
 
-checkTopNumber :: proc(line: Entry, topNumbers: map[int]int) -> map[int]int {
-    result := topNumbers
-    result[line.number] = line.count
-    if len(result) > 3 {
-        temp := make([]Entry, len(result))
-        defer delete(temp)
-
-        i := 0
-        for k,v in result {
-            temp[i] = Entry{number = k, count = v}
-            i += 1
-        }
-
-        slice.sort_by(temp, proc(a, b: Entry) -> bool {
-            return a.count > b.count
-        })
-
-        i = 0
-        delete(result)
-        result = map[int]int{}
-        for t in temp {
-            if i > 2 {
-                break
-            }
-            result[t.number] = t.count
-            i += 1
-        }
-
+sortEntries :: proc(entries: map[int]int) -> []Entry {
+    temp := make([]Entry, len(entries))
+//    defer delete(temp)
+    i := 0
+    for k, v in entries {
+        temp[i] = Entry{number = k, count = v}
+        i += 1
     }
-    return result
+
+    slice.sort_by(temp, proc(a, b: Entry) -> bool {
+        return a.count > b.count
+    })
+    return temp
 }
 
 
 @(test)
 test_day1 :: proc(t: ^testing.T) {
     result := day1("data/test.txt")
-    testing.expect_value(t, result, 186276)
+    testing.expect_value(t, result.part1, 186276)
+    testing.expect_value(t, result.part2, 193050)
 }
