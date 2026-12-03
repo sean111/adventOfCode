@@ -90,7 +90,7 @@ day1 :: proc(filename: string) -> Result {
 
 sortEntries :: proc(entries: map[int]int) -> []Entry {
     temp := make([]Entry, len(entries))
-//    defer delete(temp)
+    defer delete(temp)
     i := 0
     for k, v in entries {
         temp[i] = Entry{number = k, count = v}
