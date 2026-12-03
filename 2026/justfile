@@ -1,0 +1,2 @@
+setup number:
+ mkdir -p day{{number}}/data && touch day{{number}}/data/test.txt day{{number}}/data/data.txt
